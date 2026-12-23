@@ -1,0 +1,9 @@
+# Never commit firmware: it is LG's copyright, and a dump holds one drive's serial number and calibration
+*.bin
+*.rom
+*.zip
+*.iso
+*.log
+dumps/
+dump*/
+__pycache__/
