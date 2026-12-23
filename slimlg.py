@@ -22,7 +22,7 @@ MODELS = {
         keep=None, region=0xF8000, marker=0xEEFFF,
         main='68de76dcbc45c451d4c909b8a915aa38be28219aa812d7e1fdd3882bf93bd6d3',
         patch={0x6A171: (0x9C, 0x6E),               # check byte of the 1 KB block
-               0x6A2D8: (0x0A, 0x0D), 0x6A2D9: (0x12, 0x52),   # the riplock byte: 04 -> FF once unpacked
+               0x6A2D8: (0x0A, 0x0D), 0x6A2D9: (0x12, 0x52),   # the riplock comparison: 04 -> FF in three places once unpacked
                0xF906A: (0xFF, 0x02), 0xF906B: (0x93, 0xA6)}),  # image sum
 }
 

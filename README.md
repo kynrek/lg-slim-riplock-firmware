@@ -12,7 +12,7 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 ## Read this first
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
-- **It has been done on two drives only**, one of each model.
+- **It has been speed-tested on two drives only**, one of each model. Two more GP65NB60 were flashed and read back correctly, but not speed-tested yet.
 - **The scripts here have only been run in the simulator.** The real flashes were done with earlier versions tied to my own setup. These versions send the same command sequence and build byte-identical images, but their device handling has not been used on a real drive.
 - **Restoring the original firmware has only been tested in the simulator.**
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
@@ -81,7 +81,7 @@ Restore does not write back the serial number and calibration, because the drive
 
 ## What the five bytes are
 
-The firmware is stored compressed, in 1 KB blocks, each with a check byte. A 16-bit sum covers the whole main firmware. So changing one byte of code means changing five bytes of flash.
+The firmware is stored compressed, in 1 KB blocks, each with a check byte. A 16-bit sum covers the whole main firmware. So even a tiny change of code means changing five bytes of flash here.
 
 **GP60NB50 1.00** - one jump now skips the instruction that sets the 4x limit, only in the branch for `VIDEO_TS` plus CSS (unpacked code: bank 13, B944, `2A` to `2D`).
 
@@ -93,7 +93,7 @@ The firmware is stored compressed, in 1 KB blocks, each with a check byte. A 16-
 | E706A | E1 | FF | Image sum |
 | E706B | 0F | 4F | Image sum |
 
-**GP65NB60 RF01** - the comparison that triggers the 4x limit now compares with a value that is never reached (unpacked code: bank 13, C255, `04` to `FF`).
+**GP65NB60 RF01** - the comparison that triggers the 4x limit now compares with a value that is never reached. The same comparison is in three branches of one function, and because of the compression, the five changed bytes of flash change all three (unpacked code: bank 13, C255, C275 and C28B, `04` to `FF`).
 
 | Flash address | From | To | What it is |
 |---|---|---|---|
@@ -110,7 +110,7 @@ The scripts also contain a SHA-256 of the main firmware of each version, to be s
 1. Dumped the flash with the read-only READ BUFFER command.
 2. Worked out the compression and unpacked the code (8051 type), then disassembled it.
 3. Found the code that looks for a `VIDEO_TS` folder and CSS and then sets the speed limit to 4x.
-4. Changed that one byte in the compressed data, then recalculated the block's check byte and the image sum. As a check, I first confirmed that both formulas give the right result for every block of the untouched firmware, and then unpacked the patched image: exactly one byte of code differed.
+4. Changed that code in the compressed data, then recalculated the block's check byte and the image sum. As a check, I first confirmed that both formulas give the right result for every block of the untouched firmware, and then unpacked the patched image: one byte of code differed on the GP60NB50, and three on the GP65NB60 (see above).
 5. **GP60NB50:** took the write sequence from LG's own updater for this model, by reading it. I did not run it.
 6. **GP65NB60:** I found no LG updater. I compared its boot loader with the GP60NB50's instruction by instruction: same logic, other addresses.
 7. Ran the flash script against a simulated drive, including failures such as a bad write or the drive disappearing, before touching a real one.
