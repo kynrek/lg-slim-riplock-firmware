@@ -7,7 +7,7 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 | Drive | Same disc, before | Same disc, after | Status |
 |---|---|---|---|
 | GP60NB50 1.00 (MT1885 chip) | 33 min 42 s, 3.7 MB/s | **17 min 3 s, 7.4 MB/s** | Works, on one drive |
-| GP65NB60 RF01 (MT1887 chip) | about 33.5 min | **SPEED TEST PENDING** | Flashed and read back correctly on one drive; not yet shown to be faster |
+| GP65NB60 RF01 (MT1887 chip) | 33 min 28 s, 3.7 MB/s | **16 min 48 s, 7.5 MB/s** | Works, on one drive |
 
 ## Read this first
 
@@ -126,11 +126,20 @@ I found no signature check in either firmware, but I did not read all of the GP6
 | Original firmware | 33 min 42 s | 3.7 MB/s | 0 | Identical (MD5) |
 | Patched firmware | 17 min 3 s | 7.4 MB/s | 0 | Identical (MD5) |
 
-The earlier copy came from a different drive. The flash still matched the patched image after the drive had been unplugged and plugged back in. This is one disc and one drive. Burning, CDs and long-term use are untested.
+The earlier copy came from a different drive. The flash still matched the patched image after the drive had been unplugged and plugged back in.
 
-**GP65NB60 RF01, one drive: SPEED TEST PENDING.** The flash was written and read back correctly, and the drive restarted into the new firmware. The baseline with the original firmware is 33 min 28 s for a 7511 MB disc.
+**GP65NB60 RF01, one drive.** The same disc (7511 MB, CSS) read completely, in the same drive:
 
-**The patch might do nothing on this model.** There is code for a possible second limit (4x or 2x) at bank 5, D3BF, that does not depend on CSS. It only acts when one internal variable has a certain value, and I found no code that sets that value. The GP60NB50 has no such code, so its result says nothing about this.
+| | Time | Average | Unread sectors | Data |
+|---|---|---|---|---|
+| Original firmware | 33 min 28 s | 3.7 MB/s | 0 | - |
+| Patched firmware | 16 min 48 s | 7.5 MB/s | 0 | Identical to the first read (MD5) |
+
+The flash was read back correctly right after writing, but this drive had not yet been unplugged and plugged back in when it was tested.
+
+This firmware also has code for a possible second limit (4x or 2x) at bank 5, D3BF, that does not depend on CSS. I left it alone, and it did not slow this disc down. I found no code that switches it on.
+
+Each result is one disc in one drive. Burning, CDs and long-term use are untested on both models.
 
 ## Simulator
 
