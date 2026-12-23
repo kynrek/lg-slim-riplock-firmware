@@ -7,12 +7,12 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 | Drive | Same disc, before | Same disc, after | Status |
 |---|---|---|---|
 | GP60NB50 1.00 (MT1885 chip) | 33 min 42 s, 3.7 MB/s | **17 min 3 s, 7.4 MB/s** | Works: 1 of 1 drives flashed, 1 timed |
-| GP65NB60 RF01 (MT1887 chip) | 33 min 28 s, 3.7 MB/s | **16 min 48 s, 7.5 MB/s** | Works: 4 of 4 drives flashed, 3 timed with the same disc before and after |
+| GP65NB60 RF01 (MT1887 chip) | 33 min 28 s, 3.7 MB/s | **16 min 48 s, 7.5 MB/s** | Works: 4 of 4 drives flashed, all 4 timed with the same disc before and after |
 
 ## Read this first
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
-- **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. All five now read DVDs about twice as fast. Four were timed with the same disc before and after; the fifth was timed with two different discs.
+- **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. All five now read DVDs about twice as fast. Each was timed with the same disc before and after.
 - **The `--write` step of these exact scripts has only been run in the simulator.** The real flashes were done with earlier versions tied to my own setup. These versions send the same command sequence and build byte-identical images. Everything that only reads (`dump.py`, `verify.py` and `flash.py` without `--write`) has been run on my real drives.
 - **Restoring the original firmware has only been tested in the simulator.**
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
@@ -176,7 +176,7 @@ I found no signature check in either firmware, but I did not read all of the GP6
 | GP65NB60 no. 1 | Yes | Yes | 33 min 28 s | 16 min 48 s | 1.99x |
 | GP65NB60 no. 2 | Yes | Yes | 35 min 17 s | 18 min 40 s | 1.89x |
 | GP65NB60 no. 3 | Yes | Yes | 36 min 17 s | 19 min 30 s | 1.86x |
-| GP65NB60 no. 4 | Yes | Yes | 33 min 37 s | 17 min 53 s, another disc | no same-disc test |
+| GP65NB60 no. 4 | Yes | Yes | 33 min 37 s | 16 min 56 s | 1.98x |
 
 **GP60NB50 1.00, one drive.** The same disc (7556 MB, CSS) read completely, in the same drive:
 
@@ -200,10 +200,10 @@ The earlier copy came from a different drive. The flash still matched the patche
 |---|---|---|---|---|---|
 | One Piece Collection 8, Disc 3 | 8078 MB | 35 min 17 s, 3.8 MB/s | 18 min 40 s, 7.2 MB/s | 1.89x | Same drive (no. 2) |
 | One Piece Collection 8, Disc 4 | 8313 MB | 36 min 17 s, 3.8 MB/s | 19 min 30 s, 7.1 MB/s | 1.86x | Same drive (no. 3) |
-| Pokémon Master Quest, Disc 7 | 7563 MB | 33 min 37 s, 3.7 MB/s | 17 min 23 s, 7.3 MB/s | 1.93x | **Two different drives**: before in no. 4, after in no. 1 |
+| Pokémon Master Quest, Disc 7 | 7563 MB | 33 min 37 s, 3.7 MB/s | 16 min 56 s, 7.4 MB/s | 1.98x | Same drive (no. 4) |
 | The Princess Diaries 2 | 7708 MB | no time for this disc | 17 min 53 s, 7.2 MB/s | - | No. 4 |
 
-The first three discs were identical (MD5) before and after. All reads, including The Princess Diaries 2, had 0 unread sectors.
+Drive no. 1 read the Pokémon disc too, in 17 min 23 s. The first three discs were identical (MD5) before and after. All reads, including The Princess Diaries 2, had 0 unread sectors.
 
 This firmware also has code for a possible second limit (4x or 2x) at bank 5, D3BF, that does not depend on CSS. I left it alone, and it did not slow any of these discs down. I found no code that switches it on.
 
