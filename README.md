@@ -6,13 +6,13 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 
 | Drive | Same disc, before | Same disc, after | Status |
 |---|---|---|---|
-| GP60NB50 1.00 (MT1885 chip) | 33 min 42 s, 3.7 MB/s | **17 min 3 s, 7.4 MB/s** | Works, on one drive |
-| GP65NB60 RF01 (MT1887 chip) | 33 min 28 s, 3.7 MB/s | **16 min 48 s, 7.5 MB/s** | Works, on one drive |
+| GP60NB50 1.00 (MT1885 chip) | 33 min 42 s, 3.7 MB/s | **17 min 3 s, 7.4 MB/s** | Works: 1 of 1 drives flashed, 1 timed |
+| GP65NB60 RF01 (MT1887 chip) | 33 min 28 s, 3.7 MB/s | **16 min 48 s, 7.5 MB/s** | Works: 4 of 4 drives flashed, 1 timed so far |
 
 ## Read this first
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
-- **It has been speed-tested on two drives only**, one of each model. Two more GP65NB60 were flashed and read back correctly, but not speed-tested yet.
+- **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. Two of them, one of each model, have been timed so far, and both read about twice as fast.
 - **The scripts here have only been run in the simulator.** The real flashes were done with earlier versions tied to my own setup. These versions send the same command sequence and build byte-identical images, but their device handling has not been used on a real drive.
 - **Restoring the original firmware has only been tested in the simulator.**
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
@@ -119,6 +119,16 @@ I found no signature check in either firmware, but I did not read all of the GP6
 
 ## Test results
 
+**Five drives, each with an image made from its own dump.** On every one, the flash read back exactly as planned, and the new firmware was still in place after the drive was unplugged and plugged back in. Each kept its own serial number and calibration.
+
+| Drive | Flash read back | Still correct after a replug | Speed before | Speed after | Gain |
+|---|---|---|---|---|---|
+| GP60NB50 | Yes | Yes | 33 min 42 s | 17 min 3 s | 1.98x |
+| GP65NB60 no. 1 | Yes | Yes | 33 min 28 s | 16 min 48 s | 1.99x |
+| GP65NB60 no. 2 | Yes | Yes | not timed yet | not timed yet | |
+| GP65NB60 no. 3 | Yes | Yes | not timed yet | not timed yet | |
+| GP65NB60 no. 4 | Yes | Yes | not timed yet | not timed yet | |
+
 **GP60NB50 1.00, one drive.** The same disc (7556 MB, CSS) read completely, in the same drive:
 
 | | Time | Average | Unread sectors | Compared with an earlier copy |
@@ -128,18 +138,16 @@ I found no signature check in either firmware, but I did not read all of the GP6
 
 The earlier copy came from a different drive. The flash still matched the patched image after the drive had been unplugged and plugged back in.
 
-**GP65NB60 RF01, one drive.** The same disc (7511 MB, CSS) read completely, in the same drive:
+**GP65NB60 RF01, drive no. 1.** The same disc (7511 MB, CSS) read completely, in the same drive:
 
 | | Time | Average | Unread sectors | Data |
 |---|---|---|---|---|
 | Original firmware | 33 min 28 s | 3.7 MB/s | 0 | - |
 | Patched firmware | 16 min 48 s | 7.5 MB/s | 0 | Identical to the first read (MD5) |
 
-The flash was read back correctly right after writing, but this drive had not yet been unplugged and plugged back in when it was tested.
-
 This firmware also has code for a possible second limit (4x or 2x) at bank 5, D3BF, that does not depend on CSS. I left it alone, and it did not slow this disc down. I found no code that switches it on.
 
-Each result is one disc in one drive. Burning, CDs and long-term use are untested on both models.
+Each time is one disc in one drive. Burning, CDs and long-term use are untested on both models.
 
 ## Simulator
 
