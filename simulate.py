@@ -1,8 +1,8 @@
-"""simulate.py MODEL DUMP_A DUMP_B : runs dump.py, build_patch.py and flash.py against a SIMULATED drive that starts with your dump.
+"""simulate.py MODEL DUMP_A DUMP_B : runs dump.py, build_patch.py, flash.py and verify.py against a SIMULATED drive that starts with your dump.
 No device is opened. It tests the scripts' own logic and safety stops; it cannot show how a real drive behaves."""
 import contextlib, io, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build_patch, dump, flash, slimlg
+import build_patch, dump, flash, slimlg, verify
 from slimlg import MODELS, SIZE, load_dumps, patched
 
 class Chip:
@@ -136,6 +136,9 @@ def main(argv):
         if rc == 0 and not quiet: ok = ok and k.uploads == 256 and k.commits == [0xC0000, 0x80000, 0x40000, 0]
         if not quiet and rc: ok = ok and 'KEEP THE DRIVE POWERED' in msg
         result(label, ok, msg)
+    for label, want, before, kw, text in (('verify: original firmware', 0, OLD, {}, 'ORIGINAL'), ('verify: patched firmware', 0, NEW, {}, 'PATCHED'),
+                                          ('verify: another drive of this model', 1, sister, {}, 'neither'), ('verify: drive in its boot loader', 1, half, dict(boot=True), 'boot loader')):
+        k = Chip(name, before, **kw); rc, msg = run(verify.main, ['sim', A, B], k); result(label, rc == want and text in msg and k.f == before and not k.uploads and not k.commits, msg)
     print('%s: %d of %d cases as expected' % (name, n - fails, n)); T.cleanup(); sys.exit(1 if fails else 0)
 
 if __name__ == '__main__': main(sys.argv[1:])

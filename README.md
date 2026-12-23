@@ -13,7 +13,7 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
 - **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. All five now read DVDs about twice as fast. Four were timed with the same disc before and after; the fifth was timed with two different discs.
-- **The scripts here have only been run in the simulator.** The real flashes were done with earlier versions tied to my own setup. These versions send the same command sequence and build byte-identical images, but their device handling has not been used on a real drive.
+- **The `--write` step of these exact scripts has only been run in the simulator.** The real flashes were done with earlier versions tied to my own setup. These versions send the same command sequence and build byte-identical images. Everything that only reads (`dump.py`, `verify.py` and `flash.py` without `--write`) has been run on my real drives.
 - **Restoring the original firmware has only been tested in the simulator.**
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
 - **There are no firmware files here, on purpose, and please don't post yours.** The firmware is LG's copyright, and every dump holds that drive's own serial number and calibration. You make your own.
@@ -22,9 +22,38 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 
 ## What you need
 
-- Linux with Python 3 (no extra packages), root, and the `sg` kernel module
+- Linux with Python 3 (no extra packages), root, and the `sg` kernel module (`sudo modprobe sg`). **On Windows**, use WSL 2, see below
 - The drive on a USB connection and power supply you trust
-- A CSS-protected video DVD for the speed test
+- A CSS-protected video DVD for the speed test (almost any store-bought movie), and a program that can copy it, such as MakeMKV
+
+### Is my drive one of these?
+
+The case label may show another name, so ask the drive itself:
+
+```
+for d in /sys/block/sr*; do echo "/dev/${d##*/}  $(cat $d/device/vendor $d/device/model $d/device/rev | xargs)"; done
+```
+
+You need one of these two lines, including the version at the end:
+
+```
+/dev/sr0  HL-DT-ST DVDRAM GP60NB50 1.00
+/dev/sr0  HL-DT-ST DVDRAM GP65NB60 RF01
+```
+
+Any other model or version: stop here. The byte changes don't apply to it, and the scripts will refuse.
+
+### Windows: through WSL 2
+
+This is how all five of my drives were flashed. Install WSL 2 and [usbipd-win](https://github.com/dorssel/usbipd-win), then in PowerShell:
+
+```
+usbipd list
+usbipd bind --busid 2-8
+usbipd attach --wsl --busid 2-8
+```
+
+Use the bus ID that `usbipd list` shows for your drive. `bind` needs an administrator window and is only needed once. Windows can't see the drive while it is attached. **Every time you unplug the drive, run `attach` again.** If no `/dev/sr0` appears in WSL, try `sudo modprobe usb-storage`. Don't let the PC sleep or restart, and don't run `wsl --shutdown`, during the flash.
 
 ## Files
 
@@ -33,28 +62,37 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 | `dump.py` | Reads the whole 1 MiB flash twice, compares, saves both | No |
 | `build_patch.py` | Makes the patched image from your two dumps | No, files only |
 | `flash.py` | Checks everything, then patches or restores if you add `--write` | **Only with `--write`** |
+| `verify.py` | Says whether the drive now has your original or the patched firmware | No |
 | `simulate.py` | Runs all of the above against a simulated drive that holds your dump | No, opens no device |
 | `slimlg.py` | Shared: addresses for each model, SCSI access | - |
 
 ## Steps
 
-Replace `sr0` with your drive (`lsscsi -g` lists them) and `GP60NB50` with `GP65NB60` if that is yours.
+Replace `sr0` with your drive and `GP60NB50` with `GP65NB60` if that is yours. Do every step with the same drive, and work on one drive at a time.
 
-1. **Take a speed baseline.** Read a whole CSS-protected DVD and note the time and the MD5 of the result. Without this you can't tell whether the patch did anything.
+Get the scripts:
+
+```
+git clone https://github.com/kynrek/lg-slim-riplock-firmware.git
+cd lg-slim-riplock-firmware
+```
+
+1. **Take a speed baseline.** Copy a whole CSS-protected DVD with your usual program, for example a MakeMKV backup. Note the time, and the MD5 of the result (`md5sum` on the ISO or on each VOB file). Without this you can't tell whether the patch did anything.
 2. **Dump twice and compare.** Tray empty:
    ```
    sudo python3 dump.py /dev/sr0 mydumps
    ```
-   Copy both files somewhere safe. If you ever change the drive's region, dump again, because that changes the flash.
+   It must end with `both reads are identical`. Copy both files somewhere safe, not only on this computer: they are your only way back. If you ever change the drive's region, dump again, because that changes the flash.
 3. **Build the patched image from your own dump:**
    ```
    sudo python3 build_patch.py GP60NB50 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin mydumps/patched.bin
    ```
-   It stops if the dumps differ, or if the version, the original bytes or the checksums are not as expected.
+   It lists the five changed bytes. It stops if the dumps differ, or if the version, the original bytes or the checksums are not as expected.
 4. **Try it in the simulator:**
    ```
    python3 simulate.py GP60NB50 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin
    ```
+   The last line must be `42 of 42 cases as expected`. If not, don't flash.
 5. **Stop everything that uses the drive**, and stop the kernel from polling it:
    ```
    echo 0 | sudo tee /sys/block/sr0/events_poll_msecs
@@ -63,9 +101,20 @@ Replace `sr0` with your drive (`lsscsi -g` lists them) and `GP60NB50` with `GP65
    ```
    sudo python3 flash.py patch /dev/sr0 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin mydumps/patched.bin
    ```
-   It must say that the flash is your original dump and that 5 bytes will change.
-7. **Flash:** the same command with `--write` at the end. Mine took about 10 seconds. **Do not unplug the drive until it says `read back: MATCHES`.** The boot loader does not reliably report write errors, so the read-back of the whole flash is the only proof.
-8. **Unplug the drive, plug it back in**, and read the same disc again. Compare the time and the MD5 with step 1.
+   It must say `flash now: your original dump`, `bytes that will change: 5`, `before --write: nothing else to do` and `CHECK ONLY: nothing was written`.
+7. **Flash:** the same command with `--write` at the end:
+   ```
+   sudo python3 flash.py patch /dev/sr0 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin mydumps/patched.bin --write
+   ```
+   Mine took about 10 seconds. **Do not unplug the drive until it says `read back: MATCHES`.** The boot loader does not reliably report write errors, so the read-back of the whole flash is the only proof.
+8. **Unplug the drive, plug it back in, and check that the new firmware stayed.** The drive may have a new name now, so look it up again:
+   ```
+   sudo python3 verify.py /dev/sr0 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin
+   ```
+   It must say `has the PATCHED firmware`.
+9. **Copy the same disc again.** Compare the time and the MD5 with step 1: about half the time, same MD5.
+
+If a script prints `STOP:`, nothing more is done, and the line says why. If that happens after `unlocked`, **keep the drive powered** and go to the next section.
 
 ## Going back
 
@@ -162,6 +211,6 @@ Each time is a single read. Burning, CDs and long-term use are untested on both 
 
 ## Simulator
 
-`simulate.py` runs 38 cases per model: normal patch and restore, a half-written drive, wrong drive, wrong version, damaged dumps, bad writes, a drive that vanishes, and more. All 38 behave as expected on both models. It proves the logic of the scripts, not the behaviour of a real drive.
+`simulate.py` runs 42 cases per model: normal patch and restore, a half-written drive, wrong drive, wrong version, damaged dumps, bad writes, a drive that vanishes, and more. All 42 behave as expected on both models. It proves the logic of the scripts, not the behaviour of a real drive.
 
 I used Claude Code to help with the analysis, scripts and testing.
