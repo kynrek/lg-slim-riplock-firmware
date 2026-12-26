@@ -13,7 +13,7 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
 - **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. All five now read DVDs about twice as fast. Each was timed with the same disc before and after.
-- **The published scripts have been tested end to end on one real GP60NB50**: back to the original firmware, then patched again, from a fresh clone of this repo in a clean container. Both flashes read back correctly. See [End-to-end test](#end-to-end-test-of-the-published-scripts).
+- **The published scripts have been tested end to end on one real GP60NB50**: back to the original firmware, then patched again, from a fresh clone of this repo in a clean container. Both flashes read back correctly, and the same disc took 34 min 38 s on the original firmware and 17 min 41 s on the patched one. See [End-to-end test](#end-to-end-test-of-the-published-scripts).
 - **On the GP65NB60, `--write` with these exact scripts has only been run in the simulator**, for both patching and restoring. My four real GP65NB60 flashes were done with an earlier version tied to my own setup, which sends the same command sequence and builds byte-identical images.
 - **Recovering from an interrupted flash has only been tested in the simulator**, on both models.
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
@@ -203,10 +203,12 @@ On 25 December 2026 I repeated the whole process on the GP60NB50 with the script
 | Copy of a whole CSS disc (7945 MB) on the restored original firmware | 34 min 38 s, 3.8 MB/s, identical (MD5) to an earlier copy |
 | `flash.py patch --write` | Read back matches, about 10 seconds |
 | `verify.py` | Patched firmware |
+| Second copy of the same disc, now on the patched firmware | **17 min 41 s, 7.5 MB/s**, identical (MD5) to the first copy |
+| `verify.py` after the copy | Patched firmware |
 
-So the drive went from patched to original and back to patched. With the original firmware it was slow again: the same drive had read the same disc in 17 min 48 s two days earlier, on the patched firmware.
+So the drive went from patched to original and back to patched. With the original firmware it was slow again, and with the patched firmware it was 1.96x as fast. That matches the 17 min 48 s the same drive needed for the same disc on 23 December, after the first flash.
 
-Not covered by this test: I didn't unplug the drive after these two flashes (step 8), and I haven't timed the disc again since the second one. It was one drive, and not a GP65NB60.
+Not covered by this test: I didn't unplug the drive after these two flashes (step 8). It was one drive, and not a GP65NB60.
 
 To do this in a container yourself, pass it both device nodes of the drive and the right to send write commands: `docker run --device /dev/sr0 --device /dev/sg0 --cap-add SYS_RAWIO ...`. The `sg` number is often different from the `sr` number; `ls /sys/block/sr0/device/scsi_generic` shows it. Do step 5 on the host, not in the container, and make sure yourself that nothing on the host uses the drive: from inside a container, `flash.py` can't see the host's programs.
 
