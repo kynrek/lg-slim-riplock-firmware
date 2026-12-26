@@ -13,8 +13,8 @@ Scripts that remove the 4x read limit on video DVDs from the firmware of an LG G
 
 - **This can permanently kill your drive.** If the new firmware starts and then hangs, there is no known way back over USB. You would need a flash programmer on the chip.
 - **It has been done on five drives**: one GP60NB50 (a $10 thrift store find) and four GP65NB60. All five were updated successfully. All five now read DVDs about twice as fast. Each was timed with the same disc before and after.
-- **The published scripts have been tested end to end on one real GP60NB50**: back to the original firmware, then patched again, from a fresh clone of this repo in a clean container. Both flashes read back correctly, and the same disc took 34 min 38 s on the original firmware and 17 min 41 s on the patched one. See [End-to-end test](#end-to-end-test-of-the-published-scripts).
-- **On the GP65NB60, `--write` with these exact scripts has only been run in the simulator**, for both patching and restoring. My four real GP65NB60 flashes were done with an earlier version tied to my own setup, which sends the same command sequence and builds byte-identical images.
+- **The published scripts have been tested end to end on one real drive of each model**: back to the original firmware, then patched again, from a fresh clone of this repo in a clean container. All four flashes read back correctly. The same disc took about 34 and a half minutes on the original firmware and about 17 and a half on the patched one, in both drives. See [End-to-end test](#end-to-end-test-of-the-published-scripts).
+- My other three GP65NB60 were flashed with an earlier version tied to my own setup, which sends the same command sequence and builds byte-identical images.
 - **Recovering from an interrupted flash has only been tested in the simulator**, on both models.
 - **Never flash an image or dump from another drive**, even the same model. Each image belongs to the one drive it was made from.
 - **There are no firmware files here, on purpose, and please don't post yours.** The firmware is LG's copyright, and every dump holds that drive's own serial number and calibration. You make your own.
@@ -125,7 +125,7 @@ Same preparation as steps 5 and 6, then:
 sudo python3 flash.py restore /dev/sr0 mydumps/GP60NB50_dump_a.bin mydumps/GP60NB50_dump_b.bin
 ```
 
-Add `--write` once the check looks right. This is also what to try if a flash is interrupted. **Keep the drive powered**: as long as it still answers, or shows `BOOT` as its revision, a restore should be possible. Restoring a healthy, patched GP60NB50 has worked on a real drive. Recovering from an interrupted flash has only been simulated.
+Add `--write` once the check looks right. This is also what to try if a flash is interrupted. **Keep the drive powered**: as long as it still answers, or shows `BOOT` as its revision, a restore should be possible. Restoring a healthy, patched drive has worked on one real drive of each model. Recovering from an interrupted flash has only been simulated.
 
 Restore does not write back the serial number and calibration, because the drive's boot loader never erases most of that area. One exception on the GP65NB60: the sector with the serial number is read, changed and written back during the flash. If the power fails at that moment, the serial number could be lost, and these scripts can't put it back.
 
@@ -154,6 +154,26 @@ The firmware is stored compressed, in 1 KB blocks, each with a check byte. A 16-
 | F906B | 93 | A6 | Image sum |
 
 The scripts also contain a SHA-256 of the main firmware of each version, to be sure it is the version these changes were made for. That area holds only LG's program, not the serial number or calibration.
+
+### How the GP65NB60 works
+
+It does the same job as the GP60NB50, but inside it is a different drive:
+
+| | GP60NB50 1.00 | GP65NB60 RF01 |
+|---|---|---|
+| Chip | MT1885 | MT1887 |
+| What sets the 4x limit | One branch, for `VIDEO_TS` plus CSS | The same comparison in three branches of one function |
+| What the patch does | Skips the instruction that sets the limit | Makes the comparison never true |
+| Code bytes that change after unpacking | 1 | 3 |
+| Flash bytes that change | 5 | 5 |
+| Image sum is at | E706A | F906A |
+| LG updater to learn the write sequence from | Yes | None found; its boot loader has the same logic at other addresses |
+| Serial number during a flash | Not touched | Its sector is read, changed and written back |
+| Time per 256 KB section when flashing | 1.1 to 1.4 s | 0.9 to 1.1 s |
+
+- **When the limit applies:** when a disc goes in, the firmware looks for a `VIDEO_TS` folder and CSS. With both, it caps the reading speed at 4x. The patch only takes that cap away: it doesn't touch the CSS handling, and you still need a program such as MakeMKV to copy the disc.
+- **How it takes a flash:** the boot loader inside the drive does the writing, in four sections of 256 KB. The section at C0000 goes first and clears the "valid" marker, and section 0 goes last and sets it again. The whole flash took about 10 seconds.
+- **It works with the tray open.** After the flash the drive runs the new firmware by itself. I still recommend the unplug in step 8, because it shows that the firmware survives a power cut.
 
 ## How it was found
 
@@ -190,7 +210,14 @@ The earlier copy came from a different drive. The flash still matched the patche
 
 ### End-to-end test of the published scripts
 
-On 25 December 2026 I repeated the whole process on the GP60NB50 with the scripts exactly as published here (commit `282eb1a`). The drive had been running the patched firmware since the first flash. Everything ran in a new, plain Ubuntu 24.04 container that had only `git`, `python3`, `sudo` and `ca-certificates` added, from a fresh `git clone` of this repo.
+| Drive | Original firmware | Patched firmware | Gain | Copies |
+|---|---|---|---|---|
+| GP60NB50 | 34 min 38 s, 3.8 MB/s | **17 min 41 s, 7.5 MB/s** | 1.96x | Identical (MD5) |
+| GP65NB60 no. 1 | 34 min 37 s, 3.8 MB/s | **17 min 37 s, 7.5 MB/s** | 1.96x | Identical (MD5) |
+
+The same disc (7945 MB, CSS) in both drives, one after the other. All four copies are identical to each other.
+
+**GP60NB50.** On 25 December 2026 I repeated the whole process on the GP60NB50 with the scripts exactly as published here (commit `282eb1a`). The drive had been running the patched firmware since the first flash. Everything ran in a new, plain Ubuntu 24.04 container that had only `git`, `python3`, `sudo` and `ca-certificates` added, from a fresh `git clone` of this repo.
 
 | Step | Result |
 |---|---|
@@ -208,7 +235,23 @@ On 25 December 2026 I repeated the whole process on the GP60NB50 with the script
 
 So the drive went from patched to original and back to patched. With the original firmware it was slow again, and with the patched firmware it was 1.96x as fast. That matches the 17 min 48 s the same drive needed for the same disc on 23 December, after the first flash.
 
-Not covered by this test: I didn't unplug the drive after these two flashes (step 8). It was one drive, and not a GP65NB60.
+**GP65NB60, drive no. 1.** On 26 December 2026 I did the same with a GP65NB60, in a new container with a fresh clone (commit `a87bf76`; the scripts are the same as in `282eb1a`, only the README had changed).
+
+| Step | Result |
+|---|---|
+| `verify.py` before starting | Patched firmware |
+| `flash.py restore --write`, using my dump from before the first flash | Read back matches, about 10 seconds |
+| `verify.py` | Original firmware |
+| `dump.py` | Both reads identical, and identical to my dump from before the first flash |
+| `build_patch.py` | Identical to the image from the first flash |
+| `simulate.py` | 42 of 42 cases as expected |
+| Copy of the whole disc on the restored original firmware | 34 min 37 s, 3.8 MB/s |
+| `flash.py patch --write` | Read back matches, about 10 seconds |
+| `verify.py` | Patched firmware |
+| Second copy of the same disc, now on the patched firmware | **17 min 37 s, 7.5 MB/s**, identical (MD5) to the first copy |
+| `verify.py` after the copy | Patched firmware |
+
+Not covered by these tests: I didn't unplug the drives after these flashes (step 8). It was one drive of each model.
 
 To do this in a container yourself, pass it both device nodes of the drive and the right to send write commands: `docker run --device /dev/sr0 --device /dev/sg0 --cap-add SYS_RAWIO ...`. The `sg` number is often different from the `sr` number; `ls /sys/block/sr0/device/scsi_generic` shows it. Do step 5 on the host, not in the container, and make sure yourself that nothing on the host uses the drive: from inside a container, `flash.py` can't see the host's programs.
 
